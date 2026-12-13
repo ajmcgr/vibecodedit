@@ -32,7 +32,7 @@ export const Footer = (_props: FooterProps = {}) => (
   <footer>
     <div className="container mx-auto px-4 max-w-7xl py-6 md:py-8 text-center text-sm text-muted-foreground">
       <a
-        href="https://x.com/vibecodedit"
+        href="http://x.com/alexmacgregor"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Follow us on X"
