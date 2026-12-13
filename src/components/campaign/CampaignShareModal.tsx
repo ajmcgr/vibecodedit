@@ -6,9 +6,10 @@ import { Linkedin, Mail, Copy, Check, X } from 'lucide-react';
 import { CAMPAIGN_NAME, trackCampaignEvent } from '@/lib/campaign';
 import { CAMPAIGN_ORIGIN } from '@/lib/campaignHost';
 import type { BuilderWallProduct } from '@/hooks/use-campaign-products';
-import defaultProductIcon from '@/assets/default-product-icon.png';
+import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import { buildProductShareUrl } from '@/lib/productShare';
 
+const defaultProductIcon = defaultProductIconAsset.url;
 const CAMPAIGN_URL = CAMPAIGN_ORIGIN;
 
 interface CampaignShareModalProps {

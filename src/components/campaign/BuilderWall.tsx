@@ -1,13 +1,14 @@
 import { AdRow } from '@/components/campaign/AdRail';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Share2, ChevronDown } from 'lucide-react';
-import defaultProductIcon from '@/assets/default-product-icon.png';
+import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import { useCampaignProducts, type BuilderWallProduct } from '@/hooks/use-campaign-products';
 import { trackCampaignEvent } from '@/lib/campaign';
 import { CampaignShareModal } from '@/components/campaign/CampaignShareModal';
 import { Button } from '@/components/ui/button';
 
 
+const defaultProductIcon = defaultProductIconAsset.url;
 const INITIAL_ROWS = 4;
 const LOAD_MORE_ROWS = 5;
 const PRODUCTS_LIMIT = 120; // fetch a fast first slab; 'See More Apps' pages through it

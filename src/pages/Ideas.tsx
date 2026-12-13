@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
-import defaultProductIcon from '@/assets/default-product-icon.png';
+import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import CampaignHeader from '@/components/campaign/CampaignHeader';
 import CampaignSideNav from '@/components/campaign/CampaignSideNav';
 import { useCampaignProducts, type BuilderWallProduct } from '@/hooks/use-campaign-products';
 import { CAMPAIGN_ORIGIN } from '@/lib/campaignHost';
 import { trackCampaignEvent } from '@/lib/campaign';
 
+const defaultProductIcon = defaultProductIconAsset.url;
 const PRODUCTS_LIMIT = 500;
 
 export const categorySlug = (name: string) =>

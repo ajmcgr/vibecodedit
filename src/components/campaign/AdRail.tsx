@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Plus } from 'lucide-react';
 
-import defaultProductIcon from '@/assets/default-product-icon.png';
+import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import { supabase } from '@/integrations/supabase/client';
 import { trackCampaignEvent } from '@/lib/campaign';
 
+const defaultProductIcon = defaultProductIconAsset.url;
 const ADVERTISE_URL = 'https://trylaunch.ai/advertise?source=vibecodedit';
 
 export interface SponsorSlot {
