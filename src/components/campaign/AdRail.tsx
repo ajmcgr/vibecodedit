@@ -8,6 +8,7 @@ import { trackCampaignEvent } from '@/lib/campaign';
 
 const defaultProductIcon = defaultProductIconAsset.url;
 const ADVERTISE_URL = 'https://trylaunch.ai/advertise?source=vibecodedit';
+const HIDDEN_SPONSORS = new Set(['backed', 'post', 'rocket']);
 
 export interface SponsorSlot {
   id: string;
@@ -79,7 +80,9 @@ const useSponsorSlots = () =>
               p.product_media?.find((m: any) => m.type === 'thumbnail')?.url,
           };
         })
-        .filter(Boolean) as SponsorSlot[];
+        .filter((slot): slot is SponsorSlot =>
+          slot !== null && !HIDDEN_SPONSORS.has(slot.name.trim().toLowerCase()),
+        );
     },
   });
 
