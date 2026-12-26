@@ -10,7 +10,7 @@ import { CAMPAIGN_ORIGIN } from '@/lib/campaignHost';
 import { trackCampaignEvent } from '@/lib/campaign';
 
 const defaultProductIcon = defaultProductIconAsset.url;
-const PRODUCTS_LIMIT = 500;
+const PRODUCTS_LIMIT = 0;
 
 export const categorySlug = (name: string) =>
   name
@@ -83,7 +83,10 @@ const IdeaCard = ({ product }: { product: BuilderWallProduct }) => {
 };
 
 const useCollections = () => {
-  const { data: products, isLoading } = useCampaignProducts(PRODUCTS_LIMIT);
+  const { data: products, isLoading } = useCampaignProducts(PRODUCTS_LIMIT, {
+    staleTime: 0,
+    refetchInterval: 60 * 1000,
+  });
 
   const collections = useMemo<Collection[]>(() => {
     const map = new Map<string, Collection>();

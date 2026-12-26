@@ -56,7 +56,10 @@ const mapRows = (rows: any[], categoryMap: Map<number, string>, isCampaign: bool
  * Campaign submissions come first. Until there are enough of them the wall is
  * topped up with real, recently launched Launch products — never fake ones.
  */
-export const useCampaignProducts = (limit = 32) =>
+export const useCampaignProducts = (
+  limit = 32,
+  refresh: { staleTime?: number; refetchInterval?: number } = {},
+) =>
   useQuery({
     queryKey: ['builder-wall', limit],
     queryFn: async (): Promise<BuilderWallProduct[]> => {
@@ -77,6 +80,7 @@ export const useCampaignProducts = (limit = 32) =>
         .select(PRODUCT_SELECT)
         .eq('status', 'launched')
         .order('launch_date', { ascending: false })
+        .order('id', { ascending: true })
         .limit(PAGE);
 
       // Vibe Coded It tiles submitted directly on this site (public view only —
@@ -87,6 +91,7 @@ export const useCampaignProducts = (limit = 32) =>
           'id, app_name, website_url, description, category, founder_username, founder_name, screenshot_url, logo_url, launch_product_id, promoted_to_launch, created_at'
         )
         .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
         .limit(PAGE);
 
       const [categoriesRes, campaignRes, recentRes, submissionsRes] = await Promise.all([
@@ -100,9 +105,25 @@ export const useCampaignProducts = (limit = 32) =>
         ((categoriesRes.data as any[]) || []).map((c: any) => [c.id, c.name])
       );
 
+      // Ideas requests the full catalog, including older direct submissions.
+      const submissionRows = (submissionsRes as any)?.data || [];
+      if (limit === 0 && submissionRows.length === PAGE) {
+        for (let offset = PAGE; ; offset += PAGE) {
+          const { data, error } = await (supabase as any)
+            .from('vibecodedit_submissions_public')
+            .select('id, app_name, website_url, description, category, founder_username, founder_name, screenshot_url, logo_url, launch_product_id, promoted_to_launch, created_at')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(offset, offset + PAGE - 1);
+          if (error) throw error;
+          submissionRows.push(...(data || []));
+          if (!data || data.length < PAGE) break;
+        }
+      }
+
       const submissions: BuilderWallProduct[] = ((submissionsRes as any)?.error
         ? []
-        : ((submissionsRes as any)?.data || [])
+        : submissionRows
       ).map((s: any) => ({
         id: s.id,
         name: s.app_name,
@@ -126,27 +147,20 @@ export const useCampaignProducts = (limit = 32) =>
       );
 
       const recentRows: any[] = recentRes.data || [];
-      const seenIds = new Set<string>(recentRows.map((r: any) => r.id));
 
       // Only page further when the caller asked for everything (limit = 0).
       if (limit === 0 && recentRows.length === PAGE) {
-        let cursor: string | null = (recentRows[recentRows.length - 1] as any).launch_date;
-        for (let page = 0; page < 19; page++) {
-          let q = supabase
+        for (let offset = PAGE; ; offset += PAGE) {
+          const { data, error } = await supabase
             .from('products')
             .select(PRODUCT_SELECT)
             .eq('status', 'launched')
             .order('launch_date', { ascending: false })
-            .limit(PAGE);
-          if (cursor) q = q.lt('launch_date', cursor);
-          const { data, error } = await q;
-          if (error || !data?.length) break;
-          const fresh = data.filter((r: any) => !seenIds.has(r.id));
-          fresh.forEach((r: any) => seenIds.add(r.id));
-          recentRows.push(...fresh);
-          const nextCursor = (data[data.length - 1] as any).launch_date;
-          if (!nextCursor || nextCursor === cursor || data.length < PAGE) break;
-          cursor = nextCursor;
+            .order('id', { ascending: true })
+            .range(offset, offset + PAGE - 1);
+          if (error) throw error;
+          recentRows.push(...(data || []));
+          if (!data || data.length < PAGE) break;
         }
       }
 
@@ -179,7 +193,8 @@ export const useCampaignProducts = (limit = 32) =>
       );
       return limit > 0 ? all.slice(0, limit) : all;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: refresh.staleTime ?? 5 * 60 * 1000,
+    refetchInterval: refresh.refetchInterval,
     gcTime: 30 * 60 * 1000,
   });
 
