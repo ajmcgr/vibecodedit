@@ -7,3 +7,10 @@ export function shuffleAds<T>(slots: readonly T[], random = Math.random): T[] {
   }
   return shuffled;
 }
+
+/** Include empty advertising slots in the shuffle, rather than appending them. */
+export function createAdPlacements<T>(slots: readonly T[], count: number, random = Math.random): Array<T | null> {
+  const items: Array<T | null> = slots.slice(0, count);
+  while (items.length < count) items.push(null);
+  return shuffleAds(items, random);
+}

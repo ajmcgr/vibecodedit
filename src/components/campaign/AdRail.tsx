@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Plus } from 'lucide-react';
 
 import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import { supabase } from '@/integrations/supabase/client';
 import { trackCampaignEvent } from '@/lib/campaign';
-import { shuffleAds } from '@/lib/adPlacement';
+import { createAdPlacements } from '@/lib/adPlacement';
 
 const defaultProductIcon = defaultProductIconAsset.url;
 const ADVERTISE_URL = 'https://trylaunch.ai/advertise?source=vibecodedit';
@@ -25,7 +25,7 @@ const useSponsorSlots = () =>
   useQuery({
     queryKey: ['campaign-sponsor-slots'],
     staleTime: 5 * 60 * 1000,
-    queryFn: async (): Promise<SponsorSlot[]> => {
+    queryFn: async (): Promise<Array<SponsorSlot | null>> => {
       const today = new Date().toISOString().slice(0, 10);
 
       const { data: slots } = await supabase
@@ -85,7 +85,7 @@ const useSponsorSlots = () =>
           slot !== null && !HIDDEN_SPONSORS.has(slot.name.trim().toLowerCase()),
         );
       // All placements share the cached shuffle, so rerenders don't move ads around.
-      return shuffleAds(eligibleSlots);
+      return createAdPlacements(eligibleSlots, 8);
     },
   });
 
@@ -271,7 +271,10 @@ export const AdBanner = ({
   className?: string;
 }) => {
   const { data: slots = [] } = useSponsorSlots();
-  const items: Array<SponsorSlot | null> = [...slots.slice(0, 5), null];
+  const items = useMemo(() => {
+    const advertisers = slots.filter((slot): slot is SponsorSlot => slot !== null).slice(0, 5);
+    return createAdPlacements(advertisers, advertisers.length + 1);
+  }, [slots]);
   const loop = [...items, ...items];
 
   return (
@@ -320,8 +323,10 @@ export const AdRow = ({
     <div className="w-full">
       <p className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-foreground">AD</p>
       <div className={gridClass}>
-        {rowSlots.map((slot) => (
+        {rowSlots.map((slot, i) => slot ? (
           <SponsorCard key={slot.id} slot={slot} view={view} />
+        ) : (
+          <AdPlaceholder key={`ad-empty-${startIndex}-${i}`} view={view} />
         ))}
         {Array.from({ length: placeholders }).map((_, i) => (
           <AdPlaceholder key={`ad-placeholder-${startIndex}-${i}`} view={view} />
