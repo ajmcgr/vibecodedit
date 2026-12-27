@@ -5,6 +5,7 @@ import { ExternalLink, Plus } from 'lucide-react';
 import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
 import { supabase } from '@/integrations/supabase/client';
 import { trackCampaignEvent } from '@/lib/campaign';
+import { shuffleAds } from '@/lib/adPlacement';
 
 const defaultProductIcon = defaultProductIconAsset.url;
 const ADVERTISE_URL = 'https://trylaunch.ai/advertise?source=vibecodedit';
@@ -53,7 +54,7 @@ const useSponsorSlots = () =>
 
       const byId = new Map<string, any>(((products as any[]) || []).map((p) => [p.id, p]));
 
-      return rows
+      const eligibleSlots = rows
         .map((slot): SponsorSlot | null => {
           // Custom creative booked directly on Launch (no product listing).
           if (!slot.product_id) {
@@ -83,6 +84,8 @@ const useSponsorSlots = () =>
         .filter((slot): slot is SponsorSlot =>
           slot !== null && !HIDDEN_SPONSORS.has(slot.name.trim().toLowerCase()),
         );
+      // All placements share the cached shuffle, so rerenders don't move ads around.
+      return shuffleAds(eligibleSlots);
     },
   });
 
