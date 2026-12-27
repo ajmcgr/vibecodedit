@@ -21,7 +21,7 @@ export interface SponsorSlot {
 }
 
 /** Active web sponsorships, resolved against the shared Launch product data. */
-const useSponsorSlots = () =>
+export const useSponsorSlots = () =>
   useQuery({
     queryKey: ['campaign-sponsor-slots'],
     staleTime: 5 * 60 * 1000,
@@ -184,7 +184,7 @@ const SponsorCard = ({ slot, view = 'grid' }: { slot: SponsorSlot; view?: AdView
 };
 
 /** Empty ad slot styled to match the product cards. */
-const AdPlaceholder = ({ view = 'grid' }: { view?: AdView }) => {
+export const AdPlaceholder = ({ view = 'grid' }: { view?: AdView }) => {
   const link = { href: ADVERTISE_URL, target: '_blank', rel: 'noopener noreferrer' } as const;
 
   if (view === 'list' || view === 'compact') {
@@ -298,17 +298,20 @@ export const AdRow = ({
   view = 'grid',
   perRow,
   count: countProp,
+  hideEmpty = false,
 }: {
   startIndex?: number;
   view?: AdView;
   perRow?: number;
   count?: number;
+  hideEmpty?: boolean;
 }) => {
   const { data: slots = [] } = useSponsorSlots();
   const rowCapacity = perRow ?? (view === 'grid' ? 4 : view === 'semi-compact' ? 4 : 8);
   const count = countProp ?? rowCapacity;
-  const rowSlots = slots.slice(startIndex, startIndex + count);
-  const placeholders = Math.max(0, count - rowSlots.length);
+  const selectedSlots = slots.slice(startIndex, startIndex + count);
+  const rowSlots = hideEmpty ? selectedSlots.filter(Boolean) : selectedSlots;
+  const placeholders = hideEmpty ? 0 : Math.max(0, count - rowSlots.length);
 
   const gridClass =
     view === 'grid'
@@ -318,6 +321,8 @@ export const AdRow = ({
         : view === 'list'
           ? 'flex flex-col gap-3'
           : 'flex flex-col gap-2';
+
+  if (hideEmpty && !rowSlots.length) return null;
 
   return (
     <div className="w-full">

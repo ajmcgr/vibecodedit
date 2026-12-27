@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { createAdPlacements, shuffleAds } from './adPlacement';
+import { createAdPlacements, mixAdPlaceholders, shuffleAds } from './adPlacement';
 
 describe('random ad placement', () => {
+  it('mixes placeholders between app cards without reordering or dropping apps', () => {
+    const apps = Array.from({ length: 24 }, (_, i) => `App ${i}`);
+    const mixed = mixAdPlaceholders(apps, 8, [0]);
+    expect(mixed.filter(item => item !== null)).toEqual(apps);
+    expect(mixed.filter(item => item === null)).toHaveLength(8);
+    expect(mixed[0]).toBe('App 0');
+    expect(mixed[1]).toBeNull();
+    expect(mixed[2]).toBe('App 1');
+    expect(mixed.slice(24)).toEqual(apps.slice(16));
+    expect(mixAdPlaceholders(apps, 8, [0.99])).not.toEqual(mixed);
+    expect(mixAdPlaceholders(apps, 8, [0])).toEqual(mixed);
+  });
+
+  it('keeps short feeds, no-ad feeds, and empty search results intact', () => {
+    expect(mixAdPlaceholders([], 8, [0])).toEqual([]);
+    expect(mixAdPlaceholders(['App'], 2, [0])).toEqual(['App', null, null]);
+    expect(mixAdPlaceholders(['A', 'B'], 0, [0])).toEqual(['A', 'B']);
+  });
   it('changes placement based on randomness while preserving every ad exactly once', () => {
     const slots = ['Alpha', 'Beta', 'Gamma', 'Delta'];
     const shuffled = shuffleAds(slots, () => 0);

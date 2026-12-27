@@ -1,4 +1,5 @@
-import { AdRow } from '@/components/campaign/AdRail';
+import { AdRow, AdPlaceholder, useSponsorSlots } from '@/components/campaign/AdRail';
+import { mixAdPlaceholders } from '@/lib/adPlacement';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Share2, ChevronDown } from 'lucide-react';
 import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
@@ -237,6 +238,8 @@ export const BuilderWall = ({
   const { data: products, isLoading } = useCampaignProducts(PRODUCTS_LIMIT);
   const [sharing, setSharing] = useState<BuilderWallProduct | null>(null);
   const [visibleRows, setVisibleRows] = useState(INITIAL_ROWS);
+  const { data: adSlots } = useSponsorSlots();
+  const [adChoices] = useState(() => Array.from({ length: 8 }, () => Math.random()));
 
   const gridClass =
     view === 'grid'
@@ -269,6 +272,11 @@ export const BuilderWall = ({
   const visible = useMemo(
     () => matches.slice(0, visibleRows * perRow),
     [matches, visibleRows, perRow]
+  );
+  const emptySlots = adSlots?.filter(slot => slot === null).length ?? 0;
+  const feed = useMemo(
+    () => mixAdPlaceholders(matches, emptySlots, adChoices).slice(0, visible.length + emptySlots),
+    [matches, emptySlots, adChoices, visible.length]
   );
 
   const maxRows = Math.max(INITIAL_ROWS, Math.ceil(matches.length / perRow));
@@ -318,47 +326,24 @@ export const BuilderWall = ({
     );
   }
 
-  const rows: BuilderWallProduct[][] = [];
-  for (let i = 0; i < visible.length; i += perRow) {
-    rows.push(visible.slice(i, i + perRow));
-  }
-
   const isCompact = view === 'compact';
 
   return (
     <>
       <div className={`w-full ${isCompact ? 'space-y-2' : 'space-y-8'}`}>
-        {isCompact ? (
-          <>
-            <AdRow startIndex={0} view={view} perRow={perRow} count={8} />
-            <div className={gridClass}>
-              {visible.map((product) => (
+        <AdRow startIndex={0} view={view} perRow={perRow} count={8} hideEmpty />
+        <div className={gridClass} data-testid="app-feed">
+              {feed.map((product, index) => product ? (
                 <BuilderCard
                   key={product.id}
                   product={product}
                   size={tileSize}
                   onShare={setSharing}
                 />
+              ) : (
+                <AdPlaceholder key={`feed-ad-${index}`} view={view} />
               ))}
-            </div>
-          </>
-        ) : (
-          rows.map((row, rowIndex) => (
-            <div key={`row-${rowIndex}`} className="space-y-8">
-              {rowIndex === 0 && <AdRow startIndex={0} view={view} perRow={perRow} count={8} />}
-              <div className={gridClass}>
-                {row.map((product) => (
-                  <BuilderCard
-                    key={product.id}
-                    product={product}
-                    size={tileSize}
-                    onShare={setSharing}
-                  />
-                ))}
-              </div>
-            </div>
-          ))
-        )}
+        </div>
       </div>
 
 
