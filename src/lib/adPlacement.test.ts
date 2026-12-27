@@ -1,24 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { createAdPlacements, mixAdPlaceholders, shuffleAds } from './adPlacement';
+import { createAdPlacements, mixAppFeed, shuffleAds } from './adPlacement';
 
 describe('random ad placement', () => {
-  it('mixes placeholders between app cards without reordering or dropping apps', () => {
-    const apps = Array.from({ length: 24 }, (_, i) => `App ${i}`);
-    const mixed = mixAdPlaceholders(apps, 8, [0]);
-    expect(mixed.filter(item => item !== null)).toEqual(apps);
-    expect(mixed.filter(item => item === null)).toHaveLength(8);
-    expect(mixed[0]).toBe('App 0');
-    expect(mixed[1]).toBeNull();
-    expect(mixed[2]).toBe('App 1');
-    expect(mixed.slice(24)).toEqual(apps.slice(16));
-    expect(mixAdPlaceholders(apps, 8, [0.99])).not.toEqual(mixed);
-    expect(mixAdPlaceholders(apps, 8, [0])).toEqual(mixed);
+  it('spaces placeholders by 12 actual apps and preserves latest-added app order', () => {
+    const apps = Array.from({ length: 48 }, (_, i) => `App ${i}`);
+    const mixed = mixAppFeed(apps, ['Sponsor A', 'Sponsor B'], true, 0);
+    expect(mixed.filter(item => item.type === 'app').map(item => item.product)).toEqual(apps);
+    let appCount = 0;
+    const positions: number[] = [];
+    mixed.forEach(item => {
+      if (item.type === 'app') appCount++;
+      if (item.type === 'placeholder') positions.push(appCount);
+    });
+    expect(positions).toEqual([10, 22, 34, 46]);
+    expect(mixAppFeed(apps, [], true, 0.99)).not.toEqual(mixAppFeed(apps, [], true, 0));
+    expect(mixAppFeed(apps.slice(0, 16), ['Sponsor A', 'Sponsor B'], true, 0)).toEqual(mixed.slice(0, 18));
   });
 
-  it('keeps short feeds, no-ad feeds, and empty search results intact', () => {
-    expect(mixAdPlaceholders([], 8, [0])).toEqual([]);
-    expect(mixAdPlaceholders(['App'], 2, [0])).toEqual(['App', null, null]);
-    expect(mixAdPlaceholders(['A', 'B'], 0, [0])).toEqual(['A', 'B']);
+  it('inserts actual sponsors into app cards rather than occupying the first row', () => {
+    const apps = Array.from({ length: 40 }, (_, i) => i);
+    const mixed = mixAppFeed(apps, ['A', 'B', 'C'], false, 0);
+    expect(mixed.slice(0, 4).every(item => item.type === 'app')).toBe(true);
+    expect(mixed[5]).toEqual({ type: 'sponsor', slot: 'A' });
+    expect(mixed.filter(item => item.type === 'sponsor').map(item => item.slot)).toEqual(['A', 'B', 'C']);
+    expect(mixed.filter(item => item.type === 'placeholder')).toHaveLength(0);
+    expect(mixAppFeed([], ['A'], true, 0)).toEqual([]);
+    expect(mixAppFeed(['App'], [], true, 0)).toEqual([{ type: 'app', product: 'App' }]);
   });
   it('changes placement based on randomness while preserving every ad exactly once', () => {
     const slots = ['Alpha', 'Beta', 'Gamma', 'Delta'];

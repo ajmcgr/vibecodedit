@@ -108,7 +108,7 @@ const CARD =
 const ROW_CARD =
   'group/card flex w-full items-center gap-3 rounded-xl border bg-card text-left transition-shadow hover:shadow-md';
 
-const SponsorCard = ({ slot, view = 'grid' }: { slot: SponsorSlot; view?: AdView }) => {
+export const SponsorCard = ({ slot, view = 'grid' }: { slot: SponsorSlot; view?: AdView }) => {
   if (view === 'list' || view === 'compact') {
     const dense = view === 'compact';
     return (

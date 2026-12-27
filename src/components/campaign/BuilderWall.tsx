@@ -1,5 +1,5 @@
-import { AdRow, AdPlaceholder, useSponsorSlots } from '@/components/campaign/AdRail';
-import { mixAdPlaceholders } from '@/lib/adPlacement';
+import { SponsorCard, AdPlaceholder, useSponsorSlots, type SponsorSlot } from '@/components/campaign/AdRail';
+import { mixAppFeed } from '@/lib/adPlacement';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, Share2, ChevronDown } from 'lucide-react';
 import defaultProductIconAsset from '@/assets/app-icon-fallback.png.asset.json';
@@ -239,7 +239,7 @@ export const BuilderWall = ({
   const [sharing, setSharing] = useState<BuilderWallProduct | null>(null);
   const [visibleRows, setVisibleRows] = useState(INITIAL_ROWS);
   const { data: adSlots } = useSponsorSlots();
-  const [adChoices] = useState(() => Array.from({ length: 8 }, () => Math.random()));
+  const [adChoice] = useState(() => Math.random());
 
   const gridClass =
     view === 'grid'
@@ -273,10 +273,10 @@ export const BuilderWall = ({
     () => matches.slice(0, visibleRows * perRow),
     [matches, visibleRows, perRow]
   );
-  const emptySlots = adSlots?.filter(slot => slot === null).length ?? 0;
   const feed = useMemo(
-    () => mixAdPlaceholders(matches, emptySlots, adChoices).slice(0, visible.length + emptySlots),
-    [matches, emptySlots, adChoices, visible.length]
+    () => mixAppFeed(visible, (adSlots ?? []).filter((slot): slot is SponsorSlot => slot !== null),
+      adSlots?.some(slot => slot === null) ?? false, adChoice),
+    [visible, adSlots, adChoice]
   );
 
   const maxRows = Math.max(INITIAL_ROWS, Math.ceil(matches.length / perRow));
@@ -331,15 +331,16 @@ export const BuilderWall = ({
   return (
     <>
       <div className={`w-full ${isCompact ? 'space-y-2' : 'space-y-8'}`}>
-        <AdRow startIndex={0} view={view} perRow={perRow} count={8} hideEmpty />
         <div className={gridClass} data-testid="app-feed">
-              {feed.map((product, index) => product ? (
+              {feed.map((item, index) => item.type === 'app' ? (
                 <BuilderCard
-                  key={product.id}
-                  product={product}
+                  key={item.product.id}
+                  product={item.product}
                   size={tileSize}
                   onShare={setSharing}
                 />
+              ) : item.type === 'sponsor' ? (
+                <SponsorCard key={`sponsor-${item.slot.id}`} slot={item.slot} view={view} />
               ) : (
                 <AdPlaceholder key={`feed-ad-${index}`} view={view} />
               ))}

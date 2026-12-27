@@ -15,22 +15,21 @@ export function createAdPlacements<T>(slots: readonly T[], count: number, random
   return shuffleAds(items, random);
 }
 
-/** Insert empty ad cards into the first app slab without changing app order. */
-export function mixAdPlaceholders<T>(products: readonly T[], count: number, choices: readonly number[]): Array<T | null> {
-  if (!products.length) return [];
-  const span = Math.min(16, products.length);
-  const gaps = Array.from({ length: Math.max(1, span - 1) }, (_, i) => i + 1);
-  const positions = new Map<number, number>();
-  for (let i = 0; i < count; i++) {
-    if (!gaps.length) gaps.push(...Array.from({ length: Math.max(1, span - 1) }, (_, j) => j + 1));
-    const index = Math.min(gaps.length - 1, Math.floor((choices[i % choices.length] ?? 0) * gaps.length));
-    const [gap] = gaps.splice(index, 1);
-    positions.set(gap, (positions.get(gap) ?? 0) + 1);
-  }
-  const mixed: Array<T | null> = [];
+/** Count apps, not ads, so additional advertising never tightens the spacing. */
+export function mixAppFeed<T, S>(products: readonly T[], sponsors: readonly S[], showEmpty: boolean, choice: number) {
+  const mixed: Array<{ type: 'app'; product: T } | { type: 'sponsor'; slot: S } | { type: 'placeholder' }> = [];
+  const firstEmpty = 10 + Math.floor(choice * 5);
+  const firstSponsor = 5 + Math.floor(choice * 3);
   products.forEach((product, i) => {
-    mixed.push(product);
-    for (let j = 0; j < (positions.get(i + 1) ?? 0); j++) mixed.push(null);
+    mixed.push({ type: 'app', product });
+    const apps = i + 1;
+    if (apps >= firstSponsor && (apps - firstSponsor) % 12 === 0) {
+      const slot = sponsors[(apps - firstSponsor) / 12];
+      if (slot !== undefined) mixed.push({ type: 'sponsor', slot });
+    }
+    if (showEmpty && apps >= firstEmpty && (apps - firstEmpty) % 12 === 0) {
+      mixed.push({ type: 'placeholder' });
+    }
   });
   return mixed;
 }
